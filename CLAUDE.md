@@ -17,10 +17,12 @@ Sibling folders under `c:\Users\Asus\Desktop\projects\`:
 Read the relevant parts of both documents before building a feature.
 
 **Current state:**
-- Only the Spring Initializr skeleton exists: `ClamEaseBackendApplication`, `ServletInitializer`, and an `application.properties` containing just the app name.
+- The foundation is in progress. Done: dependencies, dev/prod config, and the `BaseEntity`, `User` and `RefreshToken` entities with the `Role` and `UserStatus` enums.
+- Not built yet: repos, JPA auditing config, JWT security and CORS, exception handling, API response wrappers, auth endpoints, and the `DataSeeder` that `application-dev.properties` refers to.
 - Stack: Spring Boot 4.2.1, Java 17, war packaging (`spring-boot-starter-tomcat` is `provided`).
-- The current dependencies are data-jpa, webmvc and mysql-connector-j only.
-- Still to add, when needed: security, validation, jjwt (api/impl/jackson), lombok, modelmapper, `com.anthropic:anthropic-java`.
+- JWT uses `jjwt-gson`, not `jjwt-jackson`, to avoid mixing Jackson 2 with Boot 4's Jackson 3.
+- Local secrets go in the git-ignored `local.properties` (copy `local.properties.example`).
+- Still to add, when needed: `com.anthropic:anthropic-java`.
 
 ## Git workflow (applies to this repo and the frontend repo)
 
