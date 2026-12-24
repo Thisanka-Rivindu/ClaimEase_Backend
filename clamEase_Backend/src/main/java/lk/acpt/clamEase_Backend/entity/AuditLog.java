@@ -43,7 +43,9 @@ public class AuditLog extends BaseEntity {
     @Column(name = "entity_id", nullable = false)
     private Long entityId;
 
+    /** Plain text, because a MySQL enum column would refuse actions added later. */
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 30)
     private AuditAction action;
 
