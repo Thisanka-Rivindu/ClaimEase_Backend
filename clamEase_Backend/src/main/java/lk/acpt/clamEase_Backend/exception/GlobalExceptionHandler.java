@@ -2,6 +2,7 @@ package lk.acpt.clamEase_Backend.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +24,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApi(ApiException ex, HttpServletRequest request) {
-        return respond(ex.getStatus(), ex.getCode(), ex.getMessage(), request);
+        return ResponseEntity.status(ex.getStatus()).body(ErrorResponse.of(ex.getStatus(), ex.getCode(),
+                ex.getMessage(), ex.getErrors(), request.getRequestURI()));
+    }
+
+    /** Two people saved clashing records at the same moment, so the service's own check missed it. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException ex,
+                                                        HttpServletRequest request) {
+        log.warn("Data conflict on {} {}", request.getMethod(), request.getRequestURI(), ex);
+        return respond(HttpStatus.CONFLICT, "DUPLICATE", "This clashes with an existing record", request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
