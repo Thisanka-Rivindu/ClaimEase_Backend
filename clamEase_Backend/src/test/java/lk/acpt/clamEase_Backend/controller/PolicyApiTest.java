@@ -224,6 +224,20 @@ class PolicyApiTest {
     }
 
     @Test
+    void policyOfAnInactivePolicyholderCanBeEditedButNotGivenToOne() throws Exception {
+        long kamalas = createId(body("P-1", "CAB-1234", kamala));
+        long sunils = createId(body("P-2", "CAB-5678", sunil));
+        kamala.setStatus(UserStatus.INACTIVE);
+        userRepo.save(kamala);
+
+        send(json(put(URL + "/" + kamalas), withReason(body("P-1", "CAB-1234", kamala), "typo")), admin)
+                .andExpect(status().isOk());
+        send(json(put(URL + "/" + sunils), withReason(body("P-2", "CAB-5678", kamala), "sold")), admin)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.policyholderId").isNotEmpty());
+        create(body("P-3", "CAB-9999", kamala)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void deactivatedPolicyNeedsReasonAndCannotBeChangedAgain() throws Exception {
         long id = createId(body("P-1", "CAB-1234", kamala));
 

@@ -195,7 +195,9 @@ public class PolicyServiceImpl implements PolicyService {
 
     private void apply(PolicyRequestDto request, Policy policy) {
         User policyholder = userRepo.findById(request.getPolicyholderId())
-                .filter(u -> u.getRole() == Role.POLICYHOLDER && u.getStatus() == UserStatus.ACTIVE)
+                // A policy can stay with a policyholder who has since become inactive
+                .filter(u -> u == policy.getPolicyholder()
+                        || u.getRole() == Role.POLICYHOLDER && u.getStatus() == UserStatus.ACTIVE)
                 .orElseThrow(() -> new InvalidFieldException("policyholderId", "Choose an active policyholder"));
         Vehicle vehicle = saveVehicle(request.getVehicle(), policy.getVehicle());
 
