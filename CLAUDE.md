@@ -17,8 +17,10 @@ Sibling folders under `c:\Users\Asus\Desktop\projects\`:
 Read the relevant parts of both documents before building a feature.
 
 **Current state:**
-- The foundation is in progress. Done: dependencies, dev/prod config, and the `BaseEntity`, `User` and `RefreshToken` entities with the `Role` and `UserStatus` enums.
-- Not built yet: repos, JPA auditing config, JWT security and CORS, exception handling, API response wrappers, auth endpoints, and the `DataSeeder` that `application-dev.properties` refers to.
+- Built: config, JPA auditing, JWT security and CORS, error handling, `ApiResponse`, login/refresh/logout, and `DataSeeder` (dev only; one user per role, e.g. `officer@claimease.lk`, password from `app.seed.password`).
+- Not built yet: `forgot-password`, `PageResponse`, `AuditService`, and every business module (policies, claims...).
+- New error types extend `ApiException`. Add the ones listed under Errors below when first needed; only `UnauthorizedException` exists so far.
+- Use the injected `Clock` (Asia/Colombo) for the current time.
 - Stack: Spring Boot 4.2.1, Java 17, war packaging (`spring-boot-starter-tomcat` is `provided`).
 - JWT uses `jjwt-gson`, not `jjwt-jackson`, to avoid mixing Jackson 2 with Boot 4's Jackson 3.
 - Local secrets go in the git-ignored `local.properties` (copy `local.properties.example`).
@@ -45,7 +47,7 @@ On Windows use `mvnw.cmd`; in Git Bash use `./mvnw`.
 - `./mvnw test -Dtest=ClaimServiceImplTest`: a single test class.
 - `./mvnw test -Dtest=ClaimServiceImplTest#createClaim_valid`: a single test method.
 
-The existing `ClamEaseBackendApplicationTests` loads the full context, so it needs a reachable MySQL datasource once JPA config is added.
+Spring tests use `@ActiveProfiles("test")`, which runs them on in-memory H2. They never touch MySQL.
 
 ## Currency
 
@@ -72,7 +74,7 @@ Base package `lk.acpt.clamEase_Backend`, layered by type:
 - **Security:**
   - Stateless JWT (HS256, secret from `JWT_SECRET`): about 15-minute access tokens; refresh tokens stored hashed in the DB.
   - `JwtAuthenticationFilter` runs before the username/password filter.
-  - Public URLs: `/api/v1/auth/login|refresh|forgot-password` and `OPTIONS /**`.
+  - Public URLs: `/api/v1/auth/login|refresh|logout` (add `forgot-password` when built) and `OPTIONS /**`.
   - Roles are `ROLE_POLICYHOLDER|ASSESSOR|GARAGE|OFFICER|MANAGER|ADMIN`, enforced with `@PreAuthorize`.
   - Ownership checks (a policyholder sees only their claims, a garage only its invited claims, an assessor only assigned cases) belong in service impls through `SecurityUtil`.
 - **CORS:** one `CorsConfigurationSource` bean wired into `SecurityConfig` through `.cors(...)`, with origins from `app.cors.allowed-origins` (dev `http://localhost:5173`). Never use per-controller `@CrossOrigin`.
