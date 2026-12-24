@@ -17,9 +17,12 @@ Sibling folders under `c:\Users\Asus\Desktop\projects\`:
 Read the relevant parts of both documents before building a feature.
 
 **Current state:**
-- Built: config, JPA auditing, JWT security and CORS, error handling, `ApiResponse`, login/refresh/logout, and `DataSeeder` (dev only; one user per role, e.g. `officer@claimease.lk`, password from `app.seed.password`).
-- Not built yet: `forgot-password`, `PageResponse`, `AuditService`, and every business module (policies, claims...).
-- New error types extend `ApiException`. Add the ones listed under Errors below when first needed; only `UnauthorizedException` exists so far.
+- Built: config, JPA auditing, JWT security and CORS, error handling, login/refresh/logout, audit log, and policy management (CRUD, search, CSV import).
+- `DataSeeder` (dev only) adds one user per role, e.g. `officer@claimease.lk` with the password from `app.seed.password`, and two policies.
+- Not built yet: `forgot-password`, managing users (only the admin list exists), and every other business module (claims...).
+- New error types extend `ApiException`. Add the ones listed under Errors below when first needed. For a problem with one field, throw `InvalidFieldException` or `DuplicateResourceException`, so the form can show it on that field.
+- Policies: `EXPIRED` is never stored. Use `policy.statusOn(date)`. Renewals share one `Vehicle` row.
+- Audit: call `AuditService.log` inside the same transaction, passing DTOs and never entities.
 - Use the injected `Clock` (Asia/Colombo) for the current time.
 - Stack: Spring Boot 4.2.1, Java 17, war packaging (`spring-boot-starter-tomcat` is `provided`).
 - JWT uses `jjwt-gson`, not `jjwt-jackson`, to avoid mixing Jackson 2 with Boot 4's Jackson 3.
