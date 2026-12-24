@@ -14,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -45,6 +46,7 @@ class AuthApiTest {
     @Autowired MockMvc mvc;
     @Autowired UserRepo userRepo;
     @Autowired RefreshTokenRepo refreshTokenRepo;
+    @Autowired JdbcTemplate jdbc;
 
     /** Protected endpoints to test against, until real ones exist. */
     @RestController
@@ -87,6 +89,14 @@ class AuthApiTest {
                 .andExpect(jsonPath("$.data.user.role").value("OFFICER"))
                 .andExpect(jsonPath("$.data.user.passwordHash").doesNotExist());
         assertThat(officer().getLastLoginAt()).isNotNull();
+    }
+
+    @Test
+    void loginIsAudited() throws Exception {
+        login("officer@test.lk", PASSWORD).andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("select count(*) from audit_logs where action = 'LOGIN' and user_id = ?",
+                Integer.class, officer().getId())).isEqualTo(1);
     }
 
     @Test

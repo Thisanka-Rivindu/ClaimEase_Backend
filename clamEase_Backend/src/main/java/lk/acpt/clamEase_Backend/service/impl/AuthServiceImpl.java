@@ -10,6 +10,7 @@ import lk.acpt.clamEase_Backend.exception.UnauthorizedException;
 import lk.acpt.clamEase_Backend.repo.RefreshTokenRepo;
 import lk.acpt.clamEase_Backend.repo.UserRepo;
 import lk.acpt.clamEase_Backend.security.JwtUtil;
+import lk.acpt.clamEase_Backend.service.AuditService;
 import lk.acpt.clamEase_Backend.service.AuthService;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +37,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepo userRepo;
     private final RefreshTokenRepo refreshTokenRepo;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
     private final JwtUtil jwtUtil;
     private final ModelMapper modelMapper;
     private final Clock clock;
@@ -45,11 +47,12 @@ public class AuthServiceImpl implements AuthService {
     private final String dummyHash;
 
     public AuthServiceImpl(UserRepo userRepo, RefreshTokenRepo refreshTokenRepo, PasswordEncoder passwordEncoder,
-                           JwtUtil jwtUtil, ModelMapper modelMapper, Clock clock,
+                           AuditService auditService, JwtUtil jwtUtil, ModelMapper modelMapper, Clock clock,
                            @Value("${app.jwt.refresh-token-days}") long refreshTokenDays) {
         this.userRepo = userRepo;
         this.refreshTokenRepo = refreshTokenRepo;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
         this.jwtUtil = jwtUtil;
         this.modelMapper = modelMapper;
         this.clock = clock;
@@ -67,6 +70,7 @@ public class AuthServiceImpl implements AuthService {
         User user = found.filter(u -> passwordMatches && isActive(u))
                 .orElseThrow(() -> new UnauthorizedException("Invalid login details"));
         user.setLastLoginAt(LocalDateTime.now(clock));
+        auditService.logLogin(user);
         return issueTokens(user);
     }
 
