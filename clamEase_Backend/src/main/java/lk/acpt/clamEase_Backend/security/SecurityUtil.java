@@ -1,5 +1,6 @@
 package lk.acpt.clamEase_Backend.security;
 
+import lk.acpt.clamEase_Backend.exception.UnauthorizedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -17,5 +18,9 @@ public final class SecurityUtil {
             return Optional.of(user);
         }
         return Optional.empty();
+    }
+
+    public static AuthenticatedUser requireUser() {
+        return currentUser().orElseThrow(() -> new UnauthorizedException("Please log in to continue"));
     }
 }
