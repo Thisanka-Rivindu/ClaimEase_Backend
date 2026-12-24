@@ -1,0 +1,6 @@
+# Copy this file to local.properties (git-ignored) and fill in your values.
+# Environment variables with the same names override these.
+DB_USERNAME=root
+DB_PASSWORD=change_me
+# At least 32 characters (256 bits). Generate a random one per machine.
+JWT_SECRET=change_me_to_a_long_random_string_of_at_least_32_chars
