@@ -1,5 +1,6 @@
 package lk.acpt.clamEase_Backend.security;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import lk.acpt.clamEase_Backend.entity.enums.Role;
@@ -48,17 +49,19 @@ public class JwtUtil {
                 .compact();
     }
 
-    /** The user id in the token, or empty if the token is invalid or expired. */
-    public Optional<Long> parseUserId(String token) {
+    public record AccessToken(Long userId, Instant issuedAt) {
+    }
+
+    /** The token's contents, or empty if it is invalid or expired. */
+    public Optional<AccessToken> parse(String token) {
         try {
-            String subject = Jwts.parser()
+            Claims claims = Jwts.parser()
                     .verifyWith(key)
                     .clock(() -> Date.from(clock.instant()))
                     .build()
                     .parseSignedClaims(token)
-                    .getPayload()
-                    .getSubject();
-            return Optional.of(Long.valueOf(subject));
+                    .getPayload();
+            return Optional.of(new AccessToken(Long.valueOf(claims.getSubject()), claims.getIssuedAt().toInstant()));
         } catch (JwtException | IllegalArgumentException ex) {
             return Optional.empty();
         }

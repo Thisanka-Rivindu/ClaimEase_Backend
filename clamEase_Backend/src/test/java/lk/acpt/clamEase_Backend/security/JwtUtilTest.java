@@ -24,7 +24,7 @@ class JwtUtilTest {
 
     @Test
     void readsUserIdFromItsOwnToken() {
-        assertThat(jwtUtil.parseUserId(jwtUtil.generateAccessToken(42L, Role.OFFICER))).contains(42L);
+        assertThat(jwtUtil.parse(jwtUtil.generateAccessToken(42L, Role.OFFICER)).map(JwtUtil.AccessToken::userId)).contains(42L);
     }
 
     @Test
@@ -45,7 +45,7 @@ class JwtUtilTest {
         JwtUtil later = new JwtUtil(SECRET, 15, Clock.offset(NOW, Duration.ofMinutes(16)));
 
         assertThat(token).isNotEmpty();
-        assertThat(later.parseUserId(token)).isEmpty();
+        assertThat(later.parse(token)).isEmpty();
     }
 
     @Test
@@ -53,13 +53,13 @@ class JwtUtilTest {
         String token = new JwtUtil("another-secret-".repeat(5), 15, NOW).generateAccessToken(42L, Role.ADMIN);
 
         assertThat(token).isNotEmpty();
-        assertThat(jwtUtil.parseUserId(token)).isEmpty();
+        assertThat(jwtUtil.parse(token)).isEmpty();
     }
 
     @Test
     void rejectsGarbage() {
-        assertThat(jwtUtil.parseUserId("not-a-token")).isEmpty();
-        assertThat(jwtUtil.parseUserId("")).isEmpty();
+        assertThat(jwtUtil.parse("not-a-token")).isEmpty();
+        assertThat(jwtUtil.parse("")).isEmpty();
     }
 
     @Test

@@ -1,15 +1,19 @@
 package lk.acpt.clamEase_Backend.service.impl;
 
+import lk.acpt.clamEase_Backend.dto.request.ChangePasswordRequestDto;
 import lk.acpt.clamEase_Backend.dto.request.LoginRequestDto;
 import lk.acpt.clamEase_Backend.dto.response.AuthResponseDto;
 import lk.acpt.clamEase_Backend.dto.response.UserResponseDto;
 import lk.acpt.clamEase_Backend.entity.RefreshToken;
 import lk.acpt.clamEase_Backend.entity.User;
+import lk.acpt.clamEase_Backend.entity.enums.AuditAction;
 import lk.acpt.clamEase_Backend.entity.enums.UserStatus;
+import lk.acpt.clamEase_Backend.exception.InvalidFieldException;
 import lk.acpt.clamEase_Backend.exception.UnauthorizedException;
 import lk.acpt.clamEase_Backend.repo.RefreshTokenRepo;
 import lk.acpt.clamEase_Backend.repo.UserRepo;
 import lk.acpt.clamEase_Backend.security.JwtUtil;
+import lk.acpt.clamEase_Backend.security.SecurityUtil;
 import lk.acpt.clamEase_Backend.service.AuditService;
 import lk.acpt.clamEase_Backend.service.AuthService;
 import org.modelmapper.ModelMapper;
@@ -24,6 +28,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
@@ -33,6 +38,8 @@ import java.util.Optional;
 public class AuthServiceImpl implements AuthService {
 
     private static final int REFRESH_TOKEN_BYTES = 32;
+    /** BCrypt cannot take more. */
+    private static final int MAX_PASSWORD_BYTES = 72;
 
     private final UserRepo userRepo;
     private final RefreshTokenRepo refreshTokenRepo;
@@ -92,6 +99,36 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void logout(String refreshToken) {
         refreshTokenRepo.revokeIfActive(sha256(refreshToken));
+    }
+
+    @Override
+    @Transactional
+    public AuthResponseDto changePassword(ChangePasswordRequestDto request) {
+        User user = userRepo.findById(SecurityUtil.requireUser().id()).orElseThrow(AuthServiceImpl::sessionExpired);
+        String newPassword = request.getNewPassword();
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new InvalidFieldException("currentPassword", "This is not your current password");
+        }
+        if (newPassword.equals(request.getCurrentPassword())) {
+            throw new InvalidFieldException("newPassword", "Choose a password you are not using now");
+        }
+        // Some letters, such as Sinhala ones, take more than one byte
+        if (newPassword.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new InvalidFieldException("newPassword", "Password is too long");
+        }
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        endSessions(user);
+        auditService.log(AuditAction.CHANGE_PASSWORD, "User", user.getId(), null, null, null);
+        return issueTokens(user);
+    }
+
+    @Override
+    @Transactional
+    public void endSessions(User user) {
+        // Tokens store whole seconds, so a new token from this same second must still pass
+        user.setSessionsValidFrom(LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
+        refreshTokenRepo.revokeAllOf(user.getId());
     }
 
     private Optional<User> findByEmailOrNic(String identifier) {

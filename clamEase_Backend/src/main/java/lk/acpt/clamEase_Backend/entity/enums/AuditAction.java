@@ -4,5 +4,8 @@ public enum AuditAction {
     LOGIN,
     CREATE,
     UPDATE,
-    DEACTIVATE
+    DEACTIVATE,
+    REACTIVATE,
+    RESET_PASSWORD,
+    CHANGE_PASSWORD
 }

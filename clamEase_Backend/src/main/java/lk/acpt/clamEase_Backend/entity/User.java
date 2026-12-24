@@ -12,6 +12,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.LocalDateTime;
 
@@ -51,4 +52,13 @@ public class User extends BaseEntity {
 
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
+
+    /** True while the user has a temporary password. They can do nothing else until they change it. */
+    @ColumnDefault("false")
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
+    /** Access tokens issued before this time are refused. Null means there is no limit. */
+    @Column(name = "sessions_valid_from")
+    private LocalDateTime sessionsValidFrom;
 }

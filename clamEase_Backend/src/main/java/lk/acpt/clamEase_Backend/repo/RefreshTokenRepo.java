@@ -20,4 +20,8 @@ public interface RefreshTokenRepo extends JpaRepository<RefreshToken, Long> {
     @Modifying
     @Query("update RefreshToken t set t.revoked = true where t.tokenHash = :tokenHash and t.revoked = false")
     int revokeIfActive(@Param("tokenHash") String tokenHash);
+
+    @Modifying
+    @Query("update RefreshToken t set t.revoked = true where t.user.id = :userId and t.revoked = false")
+    void revokeAllOf(@Param("userId") Long userId);
 }
