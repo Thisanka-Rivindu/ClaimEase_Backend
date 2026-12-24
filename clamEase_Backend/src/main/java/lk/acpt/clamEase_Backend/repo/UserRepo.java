@@ -2,6 +2,7 @@ package lk.acpt.clamEase_Backend.repo;
 
 import lk.acpt.clamEase_Backend.entity.User;
 import lk.acpt.clamEase_Backend.entity.enums.Role;
+import lk.acpt.clamEase_Backend.entity.enums.UserStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,9 +23,11 @@ public interface UserRepo extends JpaRepository<User, Long> {
     @Query("""
             select u from User u
             where (:role is null or u.role = :role)
+              and (:status is null or u.status = :status)
               and (lower(u.fullName) like concat('%', :search, '%')
                 or lower(u.email) like concat('%', :search, '%')
                 or lower(u.nic) = :search)
             """)
-    Page<User> search(@Param("role") Role role, @Param("search") String search, Pageable pageable);
+    Page<User> search(@Param("role") Role role, @Param("status") UserStatus status, @Param("search") String search,
+                      Pageable pageable);
 }
